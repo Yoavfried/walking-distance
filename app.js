@@ -1,5 +1,7 @@
 'use strict';
 
+import { initialLanguage, languageUrl, neutralBasemap, observeHeaderHeight } from './ui.mjs';
+
 const $ = (id) => document.getElementById(id);
 const strings = {
   en: {
@@ -40,12 +42,7 @@ const strings = {
   },
 };
 const pageUrl = new URL(location.href);
-const explicitLanguage = pageUrl.searchParams.get('lang');
-let language = 'en';
-try {
-  if (localStorage.getItem('walk-vote-language') === 'he') language = 'he';
-} catch { /* The demo also works when browser storage is unavailable. */ }
-if (explicitLanguage === 'en' || explicitLanguage === 'he') language = explicitLanguage;
+let language = initialLanguage(pageUrl);
 const t = (key) => strings[language][key];
 const asset = (path) => new URL(path, document.baseURI);
 const elections = JSON.parse($('election-catalog').textContent);
@@ -59,8 +56,8 @@ const fallbackStyle = {
   version: 8,
   sources: { land: { type: 'geojson', data: asset('map-context.geojson').href } },
   layers: [
-    { id: 'water', type: 'background', paint: { 'background-color': '#0d1519' } },
-    { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#212621' } },
+    { id: 'water', type: 'background', paint: { 'background-color': '#090909' } },
+    { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#1d1d1d' } },
   ],
 };
 
@@ -94,6 +91,7 @@ map.touchZoomRotate.disableRotation();
 map.doubleClickZoom.disable();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+observeHeaderHeight(document.querySelector('[data-map-header]'), { onResize: () => map.resize() });
 
 const markerElement = document.createElement('div');
 const pin = document.createElement('div');
@@ -102,7 +100,7 @@ markerElement.append(pin);
 const marker = new maplibregl.Marker({ element: markerElement, anchor: 'bottom' }).setLngLat(selected).addTo(map);
 
 function illuminatedColor(hex) {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) return '#9caea5';
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return '#aaaaaa';
   const rgb = hex.slice(1).match(/../g).map((channel) => parseInt(channel, 16));
   const light = 0.15 + 0.31 * (1 - Math.max(...rgb) / 255);
   return '#' + rgb.map((channel) => Math.round(channel + (255 - channel) * light).toString(16).padStart(2, '0')).join('');
@@ -135,7 +133,7 @@ function paintMap() {
     ]),
   ];
   const colors = result?.parties.flatMap((party) => [party.id, illuminatedColor(party.color)]) ?? [];
-  const palette = colors.length ? ['match', ['get', 'party'], ...colors, '#9caea5'] : '#9caea5';
+  const palette = colors.length ? ['match', ['get', 'party'], ...colors, '#aaaaaa'] : '#aaaaaa';
   for (const [layer, halo] of [['vote-points', 1], ['vote-halo', 2.3]]) {
     map.setPaintProperty(layer, 'circle-radius', radius(halo));
     map.setPaintProperty(layer, 'circle-color', palette);
@@ -168,38 +166,38 @@ map.on('style.load', () => {
   map.addSource('vote-dots', { type: 'geojson', data: empty });
   map.addLayer({
     id: 'walk-fill', source: 'walk', type: 'fill',
-    paint: { 'fill-color': '#3c856a', 'fill-opacity': 0.15 },
+    paint: { 'fill-color': '#bdbdbd', 'fill-opacity': 0.10 },
   }, labels);
   map.addLayer({
     id: 'area-lines', source: 'overlaps', type: 'line',
     paint: {
-      'line-color': ['match', ['get', 'kind'], 'fallback', '#e7b878', '#a9c2b2'],
+      'line-color': ['match', ['get', 'kind'], 'fallback', '#b8b8b8', '#8c8c8c'],
       'line-opacity': 0.66, 'line-width': 1.1, 'line-dasharray': [2, 2.4],
     },
   }, labels);
   map.addLayer({
     id: 'vote-halo', source: 'vote-dots', type: 'circle',
     paint: {
-      'circle-color': '#9caea5', 'circle-radius': 3, 'circle-blur': 0.88,
+      'circle-color': '#aaaaaa', 'circle-radius': 3, 'circle-blur': 0.88,
       'circle-opacity': 0.16, 'circle-opacity-transition': { duration: 120 },
     },
   }, 'area-lines');
   map.addLayer({
     id: 'vote-points', source: 'vote-dots', type: 'circle',
     paint: {
-      'circle-color': '#9caea5', 'circle-radius': 1.5,
+      'circle-color': '#aaaaaa', 'circle-radius': 1.5,
       'circle-opacity': 0.88, 'circle-opacity-transition': { duration: 120 },
     },
   }, 'area-lines');
   map.addLayer({
     id: 'walk-glow', source: 'walk', type: 'line',
     layout: { 'line-join': 'round' },
-    paint: { 'line-color': '#82ecc5', 'line-width': 9, 'line-opacity': 0.4, 'line-blur': 4 },
+    paint: { 'line-color': '#e0e0e0', 'line-width': 9, 'line-opacity': 0.2, 'line-blur': 4 },
   }, labels);
   map.addLayer({
     id: 'walk-line', source: 'walk', type: 'line',
     layout: { 'line-join': 'round' },
-    paint: { 'line-color': '#a3f1ce', 'line-width': 2.2 },
+    paint: { 'line-color': '#eeeeee', 'line-width': 2.2 },
   }, labels);
   updateMapLanguage();
   paintMap();
@@ -211,29 +209,7 @@ fetch('https://tiles.openfreemap.org/styles/dark', { signal: AbortSignal.timeout
     return response.json();
   })
   .then((style) => {
-    const theme = {
-      background: ['background-color', '#181c19'],
-      water: ['fill-color', '#101a20'],
-      landuse_residential: ['fill-color', '#212721'],
-      building: ['fill-color', '#30372f'],
-    };
-    for (const layer of style.layers) {
-      if (Object.hasOwn(theme, layer.id)) {
-        const [property, color] = theme[layer.id];
-        layer.paint[property] = color;
-      }
-      if (layer.type === 'symbol' && layer.layout?.['text-field']) {
-        const street = layer['source-layer'] === 'transportation_name';
-        layer.paint = {
-          ...layer.paint,
-          'text-color': street ? '#bdc9bf' : '#e0eae2',
-          'text-halo-color': '#101713',
-          'text-halo-width': street ? 1.35 : 1.6,
-          'text-halo-blur': 0.45,
-        };
-      }
-    }
-    map.setStyle(style, { diff: false });
+    map.setStyle(neutralBasemap(style), { diff: false });
   })
   .catch(() => { /* Keep the local land outline if the street style cannot load. */ });
 
@@ -275,6 +251,8 @@ function applyLanguage() {
   $('language-label').lang = other;
   $('language-label').dir = other === 'he' ? 'rtl' : 'ltr';
   $('language-label').textContent = other === 'he' ? 'עברית' : 'English';
+  $('language').setAttribute('aria-label', other === 'he' ? 'Switch to Hebrew' : 'מעבר לאנגלית');
+  $('language').title = $('language').getAttribute('aria-label');
   renderElectionOptions();
   status(statusKey, hasError);
   renderWalkTime();
@@ -507,19 +485,16 @@ $('center').addEventListener('click', () => selectPoint(map.getCenter().toArray(
 compactElections.addEventListener('change', renderElectionOptions);
 $('election').addEventListener('change', (event) => {
   election = event.target.value;
-  pageUrl.searchParams.set('election', election);
-  history.replaceState(null, '', pageUrl);
+  const url = new URL(location.href);
+  url.searchParams.set('election', election);
+  history.replaceState(history.state, '', url);
   expanded = false;
   activeParty = null;
   updateWalk({ electionOnly: true });
 });
 $('language').addEventListener('click', () => {
   language = language === 'he' ? 'en' : 'he';
-  try { localStorage.setItem('walk-vote-language', language); } catch { /* Keep the current choice in memory. */ }
-  if (pageUrl.searchParams.has('lang')) {
-    pageUrl.searchParams.set('lang', language);
-    history.replaceState(null, '', pageUrl);
-  }
+  history.replaceState(history.state, '', languageUrl(location.href, language));
   applyLanguage();
 });
 $('retry').addEventListener('click', () => {

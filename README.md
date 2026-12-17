@@ -7,6 +7,24 @@ the estimated area reachable on foot and how results break down within it
 for any Knesset election from K17 (2006) through K26 (2026). It is available in
 Hebrew and English.
 
+A clean URL opens in English, regardless of browser language or an older saved
+preference. Add `?lang=he` for Hebrew or `?lang=en` for English. The language
+button writes this choice to the URL and preserves the current election,
+walking time, pin, results, other query parameters and URL fragment.
+
+The neutral black header follows the same two-row contract as the Election Map
+and Knesset Map: project title on the left, then Home, Source and Language
+controls on the right. The election selector occupies its own second row.
+`map-header.css`, `map-header-manrope.ttf` and `map-header-font-OFL.txt` are
+identical local copies of the shared portfolio header assets. Update the copies
+together when changing the shared design. Party colors retain their data meaning.
+
+The source HTML includes English Open Graph and Twitter sharing metadata for
+Walking Distance. The `1200×630` PNG preview is served by the portfolio at
+[`/social/walking-distance-v20261217b.png`](https://yoavfried.com/social/walking-distance-v20261217b.png).
+The hosting build preserves one canonical link and applies `PUBLIC_ORIGIN` and
+`BASE_PATH` to its canonical, Open Graph and Twitter page URLs.
+
 ## How The Estimate Works
 
 1. [Valhalla](https://valhalla.github.io/valhalla/api/isochrone/api-reference/)
@@ -14,7 +32,7 @@ Hebrew and English.
    that grid into a boundary for each selected minute; moving the slider does
    not send another routing request. Switching elections reuses the same pin,
    walking time, and grid. The initial pin uses a bundled grid.
-2. The [Israeli Election Map](https://github.com/Yoavfried/israel-election-map)
+2. The [Israeli Election Map](https://github.com/Yoavfried/Israel-Elections-Map)
    supplies the results and geography for each election. We use the visible statistical-area and grouped
    result polygons, or whole-locality polygons where the election map does not
    have a split. We don't count a group and its components twice. Marker-only
@@ -52,8 +70,10 @@ OpenStreetMap for pedestrian routing.
 
 The app is ad-free. It doesn't store selected pins; new pin coordinates are
 sent to the site's routing endpoint and its routing provider to calculate the
-walk. The app stores only the language preference in browser storage.
-The browser also loads map tiles from OpenFreeMap and fonts from Google Fonts.
+walk. The app does not write pins, election choices or language preferences to
+browser storage; the selected language and election are reflected in the URL.
+The browser also loads map tiles from OpenFreeMap and body fonts from Google
+Fonts. The shared header's Manrope font is served locally.
 
 ## Data Downloads
 
@@ -65,7 +85,7 @@ The browser also loads map tiles from OpenFreeMap and fonts from Google Fonts.
   not per-ballot-box results, and it does not contain voter locations.
   Other snapshots follow the same path pattern, from `k17-results.json` to
   `k26-results.json`. The browser loads only the selected election's snapshot.
-- [Israeli Election Map data downloads](https://github.com/Yoavfried/israel-election-map/tree/main/data)
+- [Israeli Election Map data downloads](https://github.com/Yoavfried/Israel-Elections-Map/tree/main/data)
   has the underlying ballot tables, geography packages and source notes.
   They are maintained in that separate project rather than duplicated here.
 
@@ -94,7 +114,7 @@ live site's private routing service.
 ## Rebuild The Data And Run Tests
 
 The full source-data build needs Python 3.12+, a checkout of
-[Israeli Election Map](https://github.com/Yoavfried/israel-election-map) with
+[Israeli Election Map](https://github.com/Yoavfried/Israel-Elections-Map) with
 generated data under `web/app/public/data/v2/`, and that checkout's web
 dependencies installed. Follow its build instructions, then set
 `WALK_VOTE_REPO` to the election-map checkout's root. If needed, set
@@ -116,6 +136,15 @@ npm run build
 browser assets and a snapshot for each election to `hosting/dist-public/`.
 To preview locally generated snapshots, run `node build.mjs --demo --local-data`
 and then `node demo-server.mjs` from `hosting/`.
+
+For a UI-only release that keeps the already published election snapshots and
+starting grid, run `npm run build -- --published-data` from `hosting/`. This
+uses the same bounded downloads and pinned map-library digests as the demo,
+but writes deployable assets to `hosting/dist-public/`. It does not regenerate
+the election data, query a new pin, change the Worker configuration, or read
+deployment secrets. Review and test this output before publishing it through
+the existing Worker. Keep the Worker's configured variables and secrets, the
+rate limits, and the protected routing service unchanged.
 
 ## How The Site Is Hosted
 

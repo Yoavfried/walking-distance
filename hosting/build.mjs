@@ -5,13 +5,15 @@ import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 import { snapshotFile } from './snapshots.mjs'
+import { renderPage } from './page.mjs'
 
 const root = import.meta.dirname
 const read = (path) => readFile(path, 'utf8')
 const { vars: { BASE_PATH, PUBLIC_ORIGIN }, assets: { directory } } = JSON.parse(await read(resolve(root, 'wrangler.json')))
 if (!/^\/[a-z][a-z-]*$/.test(BASE_PATH)) throw new Error('Unexpected site path')
 const demo = process.argv.includes('--demo')
-const localData = !demo || process.argv.includes('--local-data')
+const publishedData = process.argv.includes('--published-data')
+const localData = (!demo && !publishedData) || process.argv.includes('--local-data')
 const dist = resolve(root, demo ? 'dist/demo' : directory)
 const target = resolve(dist, BASE_PATH.slice(1))
 const repo = resolve(process.env.WALK_VOTE_REPO ?? resolve(homedir(), 'Desktop', 'Side Projects', 'israel-election-map'), 'web', 'app')
@@ -83,15 +85,16 @@ for (const { id } of elections) {
 }
 
 const html = await read(resolve(root, '..', 'index.html'))
-await writeFile(resolve(target, 'index.html'), html
-  .replace('<head>', '<head>\n  <base href="' + BASE_PATH + '/">\n  <link rel="canonical" href="' + PUBLIC_ORIGIN + BASE_PATH + '">')
-  .replace('<script id="election-catalog" type="application/json"></script>',
-    () => '<script id="election-catalog" type="application/json">' +
-      JSON.stringify(elections).replaceAll('<', '\\u003c') + '</script>'))
+await writeFile(resolve(target, 'index.html'), renderPage(html, {
+  basePath: BASE_PATH, publicOrigin: PUBLIC_ORIGIN, elections,
+}))
 
 await Promise.all([
   copy(resolve(root, '..', 'app.js'), 'app.js'),
+  copy(resolve(root, '..', 'ui.mjs'), 'ui.mjs'),
   copy(resolve(root, '..', 'style.css'), 'style.css'),
+  ...['map-header.css', 'map-header-manrope.ttf', 'map-header-font-OFL.txt']
+    .map((file) => copy(resolve(root, '..', file), file)),
   build({
     entryPoints: [resolve(root, 'estimate-worker.mjs')],
     outfile: resolve(target, 'estimate-worker.js'),

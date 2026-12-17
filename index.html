@@ -1,36 +1,48 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141816">
+  <meta name="theme-color" content="#090909">
   <title>Walking Distance</title>
   <meta name="description" content="Explore where you can walk in up to 30 minutes and see estimated Israeli election results inside that area.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%239aefcc'/%3E%3Cpath d='M18 10c0 4-6 8-6 8s-6-4-6-8a6 6 0 1 1 12 0Z M10 10l1.5 1.5L14 9' fill='none' stroke='%23141816' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://yoavfried.com/walking-distance">
+  <meta property="og:title" content="Walking Distance">
+  <meta property="og:description" content="Explore where you can walk in up to 30 minutes and see estimated Israeli election results inside that area.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="Yoav Fried">
+  <meta property="og:url" content="https://yoavfried.com/walking-distance">
+  <meta property="og:image" content="https://yoavfried.com/social/walking-distance-v20261217b.png">
+  <meta property="og:image:secure_url" content="https://yoavfried.com/social/walking-distance-v20261217b.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Walking Distance">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Walking Distance">
+  <meta name="twitter:description" content="Explore where you can walk in up to 30 minutes and see estimated Israeli election results inside that area.">
+  <meta name="twitter:url" content="https://yoavfried.com/walking-distance">
+  <meta name="twitter:image" content="https://yoavfried.com/social/walking-distance-v20261217b.png">
+  <meta name="twitter:image:src" content="https://yoavfried.com/social/walking-distance-v20261217b.png">
+  <meta name="twitter:image:alt" content="Walking Distance">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23090909'/%3E%3Cpath d='M18 10c0 4-6 8-6 8s-6-4-6-8a6 6 0 1 1 12 0Z M10 10l1.5 1.5L14 9' fill='none' stroke='%23f1f0ed' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;family=Rubik:wght@400..800&amp;display=swap">
   <link rel="stylesheet" href="./maplibre.css">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./map-header.css">
   <script src="./maplibre.js" defer></script>
   <script id="election-catalog" type="application/json"></script>
-  <script src="./app.js" defer></script>
+  <script src="./app.js" type="module"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wordmark">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z"/><path d="m9 10 2 2 4-4"/></svg>
-      </span>
-      <div class="wordmark-text">
-        <h1 data-text="title" dir="auto">Walking Distance</h1>
-        <select id="election" class="election" data-label="electionLabel" aria-label="Knesset election" disabled>
-          <option value="K26">Knesset 26 · 2026</option>
-        </select>
-      </div>
-    </div>
-    <div class="header-actions">
-      <!-- Lucide House and CodeXml icons, ISC License.
+  <header class="topbar" data-map-header>
+    <div data-map-header-primary>
+      <h1 data-map-header-title data-text="title" dir="auto">Walking Distance</h1>
+      <div class="header-actions" data-map-header-actions>
+      <!-- Lucide House, CodeXml and Languages icons, ISC License.
            Copyright (c) 2026 Lucide Icons and Contributors
            Permission to use, copy, modify, and/or distribute this software for any
            purpose with or without fee is hereby granted, provided that the above
@@ -42,16 +54,22 @@
            WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
            ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
            OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. -->
-      <a class="header-link" href="https://yoavfried.com/" data-label="home" aria-label="Yoav Fried homepage" title="Yoav Fried homepage">
+      <a class="header-link" data-map-header-action="home" href="https://yoavfried.com/" data-label="home" aria-label="Yoav Fried homepage" title="Yoav Fried homepage">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       </a>
-      <a class="header-link" href="https://github.com/Yoavfried/walking-distance" target="_blank" rel="noreferrer" data-label="source" aria-label="Walking Distance source code" title="Walking Distance source code">
+      <a class="header-link" data-map-header-action="source" href="https://github.com/Yoavfried/walking-distance" target="_blank" rel="noreferrer" data-label="source" aria-label="Walking Distance source code" title="Walking Distance source code">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
       </a>
-      <button id="language" class="language-toggle" type="button">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+      <button id="language" class="language-toggle" data-map-header-action="language" type="button" aria-label="Switch to Hebrew" title="Switch to Hebrew">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
         <span id="language-label" lang="he" dir="rtl">עברית</span>
       </button>
+      </div>
+    </div>
+    <div data-map-header-controls>
+      <select id="election" class="election" data-label="electionLabel" aria-label="Knesset election" disabled>
+        <option value="K26">Knesset 26 · 2026</option>
+      </select>
     </div>
   </header>
   <main class="workspace">

@@ -16,9 +16,9 @@ if (localRouter && (localRouter.protocol !== 'http:' || localRouter.hostname !==
 }
 
 const types = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.json': 'application/json', '.geojson': 'application/geo+json', '.tiff': 'image/tiff',
-  '.txt': 'text/plain; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8', '.ttf': 'font/ttf',
 }
 
 async function localGrid(request, response) {
@@ -65,7 +65,7 @@ const server = createServer(async (request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return response.writeHead(405).end()
     const file = [BASE_PATH, BASE_PATH + '/'].includes(pathname) ? 'index.html' : pathname.slice(BASE_PATH.length + 1)
     if (!pathname.startsWith(BASE_PATH + '/') && pathname !== BASE_PATH ||
-        !/^(?:licenses\/)?[a-z0-9.-]+\.(?:html|css|js|json|geojson|tiff|txt)$/i.test(file)) {
+        !/^(?:licenses\/)?[a-z0-9.-]+\.(?:html|css|js|mjs|json|geojson|tiff|txt|ttf)$/i.test(file)) {
       return response.writeHead(404).end()
     }
     const bytes = await readFile(join(root, file))
