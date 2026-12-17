@@ -10,6 +10,33 @@ export function languageUrl(href, language) {
   return url
 }
 
+const labelFields = ['name', 'name:en', 'name:he', 'name:ar', 'name:latin', 'name:nonlatin']
+const suppressedLabels = ['Israel', 'ISRAEL', 'ישראל', 'إسرائيل', 'Palestinian Territories', 'PALESTINIAN TERRITORIES', 'Palestinian Territory', 'State of Palestine', 'השטחים הפלסטיניים', 'מדינת פלסטין', 'الأراضي الفلسطينية']
+
+export function mapContextGeometry(payload) {
+  const geometry = payload?.features?.[0]?.geometry
+  return geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon' ? geometry : null
+}
+
+export function basemapLabelPresentation(layer, language, footprint, originalFilter = layer.filter) {
+  if (layer.type !== 'symbol' || layer.source !== 'openmaptiles' || !layer.layout?.['text-field']) return null
+  const fields = language === 'he' ? ['name:he', 'name:nonlatin', 'name', 'name:latin'] : ['name:en', 'name:latin', 'name', 'name:nonlatin']
+  return {
+    textField: ['coalesce', ...fields.map(field => ['get', field])],
+    filter: ['all', ...[
+      originalFilter,
+      footprint ? ['within', footprint] : null,
+      ['all', ...labelFields.map(field => ['!', ['in', ['coalesce', ['get', field], ''], ['literal', suppressedLabels]]])],
+    ].filter(Boolean)],
+  }
+}
+
+export function addOutsideMask(map, data) {
+  map.addSource('basemap-outside-mask', { type: 'geojson', data })
+  // Append after all base layers; walk and election overlays are added next.
+  map.addLayer({ id: 'basemap-outside-mask-fill', source: 'basemap-outside-mask', type: 'fill', paint: { 'fill-antialias': false, 'fill-color': '#090909', 'fill-opacity': 1 } })
+}
+
 export function neutralBasemap(style) {
   return {
     ...style,

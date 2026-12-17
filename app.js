@@ -1,6 +1,6 @@
 'use strict';
 
-import { initialLanguage, languageUrl, neutralBasemap, observeHeaderHeight } from './ui.mjs';
+import { initialLanguage, languageUrl, neutralBasemap, observeHeaderHeight, mapContextGeometry, basemapLabelPresentation, addOutsideMask } from './ui.mjs';
 
 const $ = (id) => document.getElementById(id);
 const strings = {
@@ -47,6 +47,17 @@ const t = (key) => strings[language][key];
 const asset = (path) => new URL(path, document.baseURI);
 const elections = JSON.parse($('election-catalog').textContent);
 const compactElections = matchMedia('(max-width: 360px)');
+const mobileLayout = matchMedia('(max-width: 999px)');
+function arrangeElectionControl() {
+  const mobile = mobileLayout.matches;
+  const header = document.querySelector('[data-walking-mobile-controls]');
+  const sidebar = $('sidebar-controls');
+  (mobile ? header : sidebar).append($('election'));
+  header.hidden = !mobile;
+  sidebar.hidden = mobile;
+}
+arrangeElectionControl();
+mobileLayout.addEventListener('change', arrangeElectionControl);
 const requestedElection = pageUrl.searchParams.get('election')?.toUpperCase();
 let election = elections.some(({ id }) => id === requestedElection) ? requestedElection : elections[0].id;
 const estimator = new Worker(asset('estimate-worker.js'));
@@ -60,6 +71,8 @@ const fallbackStyle = {
     { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#1d1d1d' } },
   ],
 };
+let contextGeometry = null;
+const originalLabelFilters = new Map();
 
 let result = null;
 let visibleWalk = null;
@@ -85,7 +98,7 @@ const map = new maplibregl.Map({
   container: 'map', style: fallbackStyle, center: selected, zoom: 13.7,
   minZoom: 6.5, maxZoom: 18, maxBounds: [[33.8, 29.2], [36.3, 33.7]],
   dragRotate: false, pitchWithRotate: false, maxPitch: 0,
-  attributionControl: { compact: true },
+  attributionControl: false,
 });
 map.touchZoomRotate.disableRotation();
 map.doubleClickZoom.disable();
@@ -148,33 +161,32 @@ function updateMapLanguage() {
     button?.setAttribute('aria-label', t(key));
     button?.setAttribute('title', t(key));
   }
-  const names = language === 'he'
-    ? ['name:he', 'name:nonlatin', 'name', 'name:latin']
-    : ['name:en', 'name:latin', 'name', 'name:nonlatin'];
-  const expression = ['coalesce', ...names.map((key) => ['get', key])];
   for (const layer of map.getStyle()?.layers ?? []) {
-    if (layer.type === 'symbol' && layer.source === 'openmaptiles' && /name/.test(JSON.stringify(layer.layout?.['text-field']))) {
-      map.setLayoutProperty(layer.id, 'text-field', expression);
-    }
+    if (!originalLabelFilters.has(layer.id)) originalLabelFilters.set(layer.id, layer.filter ?? null);
+    const presentation = basemapLabelPresentation(layer, language, contextGeometry, originalLabelFilters.get(layer.id));
+    if (!presentation) continue;
+    map.setLayoutProperty(layer.id, 'text-field', presentation.textField);
+    map.setFilter(layer.id, presentation.filter);
   }
 }
 
 map.on('style.load', () => {
-  const labels = map.getStyle().layers.find((layer) => layer.type === 'symbol' && layer['source-layer'] === 'transportation_name')?.id;
+  originalLabelFilters.clear();
+  addOutsideMask(map, asset('basemap-outside-mask.geojson').href);
   map.addSource('walk', { type: 'geojson', data: empty });
   map.addSource('overlaps', { type: 'geojson', data: empty });
   map.addSource('vote-dots', { type: 'geojson', data: empty });
   map.addLayer({
     id: 'walk-fill', source: 'walk', type: 'fill',
     paint: { 'fill-color': '#bdbdbd', 'fill-opacity': 0.10 },
-  }, labels);
+  });
   map.addLayer({
     id: 'area-lines', source: 'overlaps', type: 'line',
     paint: {
       'line-color': ['match', ['get', 'kind'], 'fallback', '#b8b8b8', '#8c8c8c'],
       'line-opacity': 0.66, 'line-width': 1.1, 'line-dasharray': [2, 2.4],
     },
-  }, labels);
+  });
   map.addLayer({
     id: 'vote-halo', source: 'vote-dots', type: 'circle',
     paint: {
@@ -193,15 +205,20 @@ map.on('style.load', () => {
     id: 'walk-glow', source: 'walk', type: 'line',
     layout: { 'line-join': 'round' },
     paint: { 'line-color': '#e0e0e0', 'line-width': 9, 'line-opacity': 0.2, 'line-blur': 4 },
-  }, labels);
+  });
   map.addLayer({
     id: 'walk-line', source: 'walk', type: 'line',
     layout: { 'line-join': 'round' },
     paint: { 'line-color': '#eeeeee', 'line-width': 2.2 },
-  }, labels);
+  });
   updateMapLanguage();
   paintMap();
 });
+
+fetch(asset('map-context.geojson'))
+  .then(response => { if (!response.ok) throw new Error('Map context unavailable'); return response.json(); })
+  .then(payload => { contextGeometry = mapContextGeometry(payload); updateMapLanguage(); })
+  .catch(() => { /* The outside mask and dark fallback remain available. */ });
 
 fetch('https://tiles.openfreemap.org/styles/dark', { signal: AbortSignal.timeout(6500) })
   .then((response) => {
@@ -325,7 +342,7 @@ function fitWalk(walk, duration = 500) {
     else part.forEach(extend);
   };
   extend(walk.geometry.coordinates);
-  const mobile = matchMedia('(max-width: 720px)').matches;
+  const mobile = mobileLayout.matches;
   const pad = mobile ? { top: 68, bottom: 69, left: 28, right: 30 } : { top: 86, bottom: 86, left: 70, right: 70 };
   map.fitBounds(bounds, { padding: pad, maxZoom: 15.1, duration });
 }

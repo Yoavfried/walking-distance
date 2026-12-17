@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { initialLanguage, languageUrl, neutralBasemap, observeHeaderHeight } from '../ui.mjs'
+import { initialLanguage, languageUrl, neutralBasemap, observeHeaderHeight, mapContextGeometry, basemapLabelPresentation, addOutsideMask } from '../ui.mjs'
 import { renderPage } from './page.mjs'
 
 function metadata(html, key) {
@@ -88,7 +88,7 @@ test('Both language directions preserve the current election, other query state 
   assert.throws(() => languageUrl(url, 'fr'), /Unsupported language/)
 })
 
-test('The shared header keeps all three actions in order and election controls in a second row', async () => {
+test('The shared header keeps action order and retains the selector for responsive placement', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
   const header = html.match(/<header\b[^>]*data-map-header[\s\S]*?<\/header>/)[0]
   assert.match(html, /<html lang="en" dir="ltr">/)
@@ -96,13 +96,68 @@ test('The shared header keeps all three actions in order and election controls i
   assert.match(header, /data-map-header-primary/)
   assert.match(header, /<h1\b[^>]*data-map-header-title[^>]*>Walking Distance<\/h1>/)
   assert.deepEqual([...header.matchAll(/data-map-header-action="([^"]+)"/g)].map((match) => match[1]), ['home', 'source', 'language'])
-  assert.match(header, /data-map-header-controls>\s*<select id="election"/)
+  assert.match(header, /data-map-header-controls[^>]*>\s*<select id="election"/)
   assert.doesNotMatch(header, /class="logo"/)
   assert.match(header, /aria-label="Switch to Hebrew"/)
   const css = await readFile(new URL('../map-header.css', import.meta.url), 'utf8')
   assert.match(css, /url\('\.\/map-header-manrope\.ttf'\)/)
   assert.ok((await readFile(new URL('../map-header-manrope.ttf', import.meta.url))).byteLength > 10_000)
   assert.match(await readFile(new URL('../map-header-font-OFL.txt', import.meta.url), 'utf8'), /SIL OPEN FONT LICENSE/)
+})
+
+test('Local fonts and one provider-credit strip are shared without remote font or duplicate sidebar attribution', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com|class="site-links"/)
+  assert.equal([...html.matchAll(/data-map-credits\b/g)].length, 1)
+  const strip = html.match(/<nav class="map-credits"[^>]*>[\s\S]*?<\/nav>/)[0]
+  assert.deepEqual([...strip.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['https://openfreemap.org/', 'https://openmaptiles.org/', 'https://www.openstreetmap.org/copyright'])
+  assert.match(html, /data-map-sidebar/)
+  assert.match(html, /id="sidebar-controls"/)
+  const css = await readFile(new URL('../map-ui.css', import.meta.url), 'utf8')
+  for (const file of ['map-body-manrope.ttf', 'map-header-manrope.ttf', 'map-heebo.woff2']) {
+    assert.ok(css.includes(file))
+    assert.ok((await readFile(new URL('../' + file, import.meta.url))).byteLength > 10_000)
+  }
+  assert.match(await readFile(new URL('../map-heebo-OFL.txt', import.meta.url), 'utf8'), /SIL OPEN FONT LICENSE/)
+})
+
+test('Display footprint reader accepts only the canonical polygon shapes without changing coordinates', () => {
+  const geometry = { type: 'Polygon', coordinates: [[[34, 31], [35, 31], [35, 32], [34, 31]]] }
+  assert.equal(mapContextGeometry({ type: 'FeatureCollection', features: [{ geometry }] }), geometry)
+  const multi = { type: 'MultiPolygon', coordinates: [geometry.coordinates] }
+  assert.equal(mapContextGeometry({ features: [{ geometry: multi }] }), multi)
+  for (const payload of [null, {}, { features: [] }, { features: [{ geometry: { type: 'Point', coordinates: [35, 32] } }] }]) assert.equal(mapContextGeometry(payload), null)
+})
+
+test('Every basemap text-label family retains its original filter plus the same footprint on language changes', () => {
+  const original = ['==', ['get', 'class'], 'city']
+  const footprint = { type: 'Polygon', coordinates: [[[34, 31], [35, 31], [35, 32], [34, 31]]] }
+  const layer = { id: 'place_city', type: 'symbol', source: 'openmaptiles', layout: { 'text-field': ['get', 'name'] }, filter: original }
+  for (const language of ['en', 'he', 'en']) {
+    const rule = basemapLabelPresentation(layer, language, footprint, original)
+    assert.equal(rule.filter[1], original)
+    assert.deepEqual(rule.filter[2], ['within', footprint])
+    assert.equal(rule.textField[1][1], language === 'he' ? 'name:he' : 'name:en')
+    assert.ok(JSON.stringify(rule.filter).includes('Palestinian Territories'))
+    assert.equal(JSON.stringify(rule.filter).match(/"within"/g).length, 1)
+  }
+  assert.equal(layer.filter, original)
+  assert.equal(basemapLabelPresentation({ ...layer, source: 'election-data' }, 'en', footprint), null)
+  assert.equal(basemapLabelPresentation({ id: 'vote-points', type: 'circle', source: 'vote-dots' }, 'en', footprint), null)
+})
+
+test('The exact outside mask is appended above all base layers before semantic walking and vote layers', () => {
+  const layers = [{ id: 'land' }, { id: 'highway_name' }, { id: 'building' }, { id: 'place_city' }]
+  const sources = new Map()
+  const map = { addSource: (id, source) => sources.set(id, source), addLayer: layer => layers.push(layer) }
+  addOutsideMask(map, './basemap-outside-mask.geojson')
+  const partyLayer = { id: 'vote-points', type: 'circle', paint: { 'circle-color': '#2455a4' } }
+  map.addLayer(partyLayer)
+  assert.equal(layers[4].id, 'basemap-outside-mask-fill')
+  assert.equal(layers[5], partyLayer)
+  assert.equal(layers[5].paint['circle-color'], '#2455a4')
+  assert.deepEqual(sources.get('basemap-outside-mask'), { type: 'geojson', data: './basemap-outside-mask.geojson' })
+  assert.deepEqual(layers[4].paint, { 'fill-antialias': false, 'fill-color': '#090909', 'fill-opacity': 1 })
 })
 
 test('Header measurement follows row wrapping and font changes without resize loops', async () => {

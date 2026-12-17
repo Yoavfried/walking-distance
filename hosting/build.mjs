@@ -27,7 +27,6 @@ const mapAssets = [
   ['maplibre.js', 'node_modules/maplibre-gl/dist/maplibre-gl.js', '45a9b07a9189ce56054c620a947ccf41e291e58c95e9b61533b740aaa65ee5cb'],
   ['maplibre.css', 'node_modules/maplibre-gl/dist/maplibre-gl.css', 'ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732'],
   ['map-rtl.js', 'node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js', 'd1c69035295613baaf83fe23fd9266b0eaed7e5e472e9632b0b5438afc3f589e'],
-  ['map-context.geojson', 'public/data/v2/geographies/map-context-footprint.geojson'],
 ]
 
 async function downloadDemoAsset(file, { sha256, allowMissing = false, maxBytes = maxDownloadBytes } = {}) {
@@ -96,6 +95,8 @@ await Promise.all([
   ...['map-header.css', 'map-header-manrope.ttf', 'map-header-font-OFL.txt']
     .map((file) => copy(resolve(root, '..', file), file)),
   ...['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']
+    .map((file) => copy(resolve(root, '..', file), file)),
+  ...['map-ui.css', 'map-body-manrope.ttf', 'map-heebo.woff2', 'map-heebo-OFL.txt', 'map-context.geojson', 'basemap-outside-mask.geojson']
     .map((file) => copy(resolve(root, '..', file), file)),
   build({
     entryPoints: [resolve(root, 'estimate-worker.mjs')],

@@ -14,10 +14,28 @@ walking time, pin, results, other query parameters and URL fragment.
 
 The neutral black header follows the same two-row contract as the Election Map
 and Knesset Map: project title on the left, then Home, Source and Language
-controls on the right. The election selector occupies its own second row.
+controls on the right. Desktop uses a single header row and an edge-to-edge
+results sidebar on the right: 400 pixels wide, or 360 pixels at 1000–1199px.
+The election selector sits at the top of that sidebar. Below 1000px, the map
+sits above the results and walking-time slider, and the selector moves back
+into the header's second row without resetting the election or current walk.
 `map-header.css`, `map-header-manrope.ttf` and `map-header-font-OFL.txt` are
 identical local copies of the shared portfolio header assets. Update the copies
 together when changing the shared design. Party colors retain their data meaning.
+
+`map-ui.css` shares the map-body typography and credits contract with the other
+two maps: local Manrope 400/600, local Heebo for Hebrew, 14px body text, 12px
+labels and 22px section headings. Its local font files and SIL licenses ship in
+both build modes. A single strip at the bottom of the map links OpenFreeMap,
+OpenMapTiles and OpenStreetMap; it replaces the duplicate automatic and sidebar
+attributions. Keep the shared CSS and font copies synchronized with Portfolio.
+
+The exact Election Map display footprint and outside-mask files are included as
+`map-context.geojson` and `basemap-outside-mask.geojson`. The mask is placed
+above base-map layers and below walking/election overlays; base labels keep
+their original filters plus the same footprint and label exclusions used in
+the Election Map. These assets only control map presentation. They do not clip,
+replace or recalculate the walking grid, election polygons, vote counts or pin.
 
 The local `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` are identical
 copies of the portfolio's `yf.` brand icons. Both production and demo builds
@@ -77,8 +95,8 @@ The app is ad-free. It doesn't store selected pins; new pin coordinates are
 sent to the site's routing endpoint and its routing provider to calculate the
 walk. The app does not write pins, election choices or language preferences to
 browser storage; the selected language and election are reflected in the URL.
-The browser also loads map tiles from OpenFreeMap and body fonts from Google
-Fonts. The shared header's Manrope font is served locally.
+The browser also loads map tiles from OpenFreeMap. Manrope and Heebo fonts are
+served locally; the page makes no Google Fonts request.
 
 ## Data Downloads
 

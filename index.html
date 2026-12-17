@@ -29,12 +29,10 @@
   <link rel="icon" href="./favicon.svg?v=20261217" type="image/svg+xml" sizes="any">
   <link rel="shortcut icon" href="./favicon.ico?v=20261217" type="image/x-icon">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=20261217" sizes="180x180">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;family=Rubik:wght@400..800&amp;display=swap">
   <link rel="stylesheet" href="./maplibre.css">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./map-header.css">
+  <link rel="stylesheet" href="./map-ui.css">
   <script src="./maplibre.js" defer></script>
   <script id="election-catalog" type="application/json"></script>
   <script src="./app.js" type="module"></script>
@@ -68,7 +66,7 @@
       </button>
       </div>
     </div>
-    <div data-map-header-controls>
+    <div data-map-header-controls data-walking-mobile-controls>
       <select id="election" class="election" data-label="electionLabel" aria-label="Knesset election" disabled>
         <option value="K26">Knesset 26 · 2026</option>
       </select>
@@ -87,8 +85,14 @@
         <span id="dot-key" hidden><i class="dot-key" aria-hidden="true"></i><b data-text="dotKey" dir="auto">1 estimated vote</b></span>
       </div>
       <output id="coordinates" class="coordinates" data-label="coordinates" aria-label="Pin coordinates"></output>
+      <nav class="map-credits" data-map-credits aria-label="Map credits" dir="ltr">
+        <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a><span aria-hidden="true"> · </span>
+        <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a><span aria-hidden="true"> · </span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+      </nav>
     </section>
-    <aside class="results" data-label="resultsLabel" aria-label="Estimated election results">
+    <aside class="results" data-map-sidebar data-label="resultsLabel" aria-label="Estimated election results">
+      <div id="sidebar-controls" class="results-controls" hidden><label for="election" data-text="electionLabel">Knesset election</label></div>
       <div class="summary">
         <h2 data-walk-title dir="auto">15-minute walk</h2>
         <div class="walk-control">
@@ -109,9 +113,6 @@
         <button class="text-button" id="more" type="button" dir="auto" hidden></button>
       </section>
       <p class="results-note" data-text="note" dir="auto">The results are inaccurate and are calculated based on ballot locations and statistical areas.</p>
-      <footer class="site-links">
-        <a href="https://www.openstreetmap.org/copyright" data-text="osm">© OpenStreetMap contributors</a>
-      </footer>
     </aside>
   </main>
 </body>
