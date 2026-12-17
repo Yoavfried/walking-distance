@@ -19,6 +19,11 @@ controls on the right. The election selector occupies its own second row.
 identical local copies of the shared portfolio header assets. Update the copies
 together when changing the shared design. Party colors retain their data meaning.
 
+The local `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` are identical
+copies of the portfolio's `yf.` brand icons. Both production and demo builds
+serve them from this app's own base path; keep the copies in sync with the
+canonical portfolio assets when updating the shared brand.
+
 The source HTML includes English Open Graph and Twitter sharing metadata for
 Walking Distance. The `1200×630` PNG preview is served by the portfolio at
 [`/social/walking-distance-v20261217b.png`](https://yoavfried.com/social/walking-distance-v20261217b.png).

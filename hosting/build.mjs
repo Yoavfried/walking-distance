@@ -95,6 +95,8 @@ await Promise.all([
   copy(resolve(root, '..', 'style.css'), 'style.css'),
   ...['map-header.css', 'map-header-manrope.ttf', 'map-header-font-OFL.txt']
     .map((file) => copy(resolve(root, '..', file), file)),
+  ...['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']
+    .map((file) => copy(resolve(root, '..', file), file)),
   build({
     entryPoints: [resolve(root, 'estimate-worker.mjs')],
     outfile: resolve(target, 'estimate-worker.js'),

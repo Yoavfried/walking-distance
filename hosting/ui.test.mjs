@@ -9,6 +9,30 @@ function metadata(html, key) {
     .find(([tag]) => tag.includes('="' + key + '"'))?.[0].match(/\bcontent="([^"]*)"/)?.[1]
 }
 
+test('The yf. icons resolve locally in source and hosted pages, including a custom base path', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  for (const [page, base] of [
+    [html, 'https://example.com/source/'],
+    [renderPage(html, { basePath: '/walking-distance', publicOrigin: 'https://maps.example', elections: [] }), 'https://maps.example/walking-distance/'],
+    [renderPage(html, { basePath: '/custom-map', publicOrigin: 'https://maps.example', elections: [] }), 'https://maps.example/custom-map/'],
+  ]) {
+    const links = [...page.matchAll(/<link\b[^>]*>/g)].map(([tag]) => tag)
+    for (const [rel, file] of [['icon', 'favicon.svg'], ['shortcut icon', 'favicon.ico'], ['apple-touch-icon', 'apple-touch-icon.png']]) {
+      const link = links.find((tag) => tag.includes('rel="' + rel + '"'))
+      const href = link?.match(/href="([^"]+)"/)?.[1]
+      assert.equal(new URL(href, base).href, base + file + '?v=20261217')
+    }
+    assert.doesNotMatch(page, /data:image\/svg\+xml/)
+  }
+  assert.match(await readFile(new URL('../favicon.svg', import.meta.url), 'utf8'), /<title>yf\. — Yoav Fried<\/title>/)
+  const ico = await readFile(new URL('../favicon.ico', import.meta.url))
+  assert.equal(ico.readUInt16LE(2), 1)
+  const apple = await readFile(new URL('../apple-touch-icon.png', import.meta.url))
+  assert.equal(apple.toString('hex', 0, 8), '89504e470d0a1a0a')
+  assert.equal(apple.readUInt32BE(16), 180)
+  assert.equal(apple.readUInt32BE(20), 180)
+})
+
 test('Source and hosted pages share complete English metadata with one configured canonical URL', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
   const description = metadata(html, 'description')
